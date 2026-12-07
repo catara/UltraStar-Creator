@@ -11,3 +11,8 @@ src/ui
 .DS_Store
 **/.DS_Store
 .qtc_clangd/
+# Fork build artifacts
+.build_number
+.tmp/
+include/cld2/
+lib/macos/
