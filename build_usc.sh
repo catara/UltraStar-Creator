@@ -3,8 +3,38 @@
 # UltraStar-Creator Fork Setup, Patch & Compilation Script (macOS / Qt 6)
 # Authors: gemini&catara
 # Version Scheme: v0.1.b#.YYYYMMDD-HHMM
+# Usage:
+#   ./build_usc.sh                         # Setup, patch, compile & tag
+#   ./build_usc.sh --run                   # Compile & launch the app
+#   ./build_usc.sh --run --ogg song.ogg    # Compile & launch with an .ogg file
 # ==============================================================================
 set -euo pipefail
+
+# --- 0. Parse Script CLI Flags (--run, --ogg <file>) ---
+RUN_AFTER_BUILD=false
+OGG_FILE=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --run|-r)
+            RUN_AFTER_BUILD=true
+            shift
+            ;;
+        --ogg|-o)
+            if [[ $# -lt 2 ]]; then
+                echo "Error: --ogg requires a file path."
+                exit 1
+            fi
+            OGG_FILE="$2"
+            shift 2
+            ;;
+        *)
+            echo "Unknown option: $1"
+            echo "Usage: ./build_usc.sh [--run] [--ogg /path/to/song.ogg]"
+            exit 1
+            ;;
+    esac
+done
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"
@@ -87,7 +117,7 @@ fi
 # --- 4. Apply Commented Source Code Changes ---
 echo "==> Patching source files with version metadata and CLI .ogg support..."
 python3 - "$FORK_VERSION" "$FORK_AUTHOR" << 'PYEOF'
-import sys, os
+import sys
 
 version = sys.argv[1]
 author = sys.argv[2]
@@ -212,8 +242,22 @@ if [[ -d ".git" ]]; then
     echo "==> Git tagged: ${FORK_VERSION}"
 fi
 
+APP_BUNDLE="$REPO_DIR/bin/release/UltraStar-Creator.app"
+
 echo "=============================================================================="
 echo "Build Complete: $FORK_VERSION (Author: $FORK_AUTHOR)"
-echo "Launch GUI:      open \"$REPO_DIR/bin/release/UltraStar-Creator.app\""
-echo "Launch with OGG: open \"$REPO_DIR/bin/release/UltraStar-Creator.app\" --args --ogg /path/to/song.ogg"
+echo "Launch GUI:      open \"$APP_BUNDLE\""
+echo "Launch with OGG: open \"$APP_BUNDLE\" --args --ogg /path/to/song.ogg"
 echo "=============================================================================="
+
+# --- 7. Optional Launch via --run ---
+if [[ "$RUN_AFTER_BUILD" == true ]]; then
+    if [[ -n "$OGG_FILE" ]]; then
+        ABS_OGG="$(cd "$(dirname "$OGG_FILE")" && pwd)/$(basename "$OGG_FILE")"
+        echo "==> Launching UltraStar-Creator with OGG: $ABS_OGG"
+        open "$APP_BUNDLE" --args --ogg "$ABS_OGG"
+    else
+        echo "==> Launching UltraStar-Creator..."
+        open "$APP_BUNDLE"
+    fi
+fi
