@@ -1,4 +1,5 @@
 # UltraStar-Creator Development README
+(catara's fork compiling latest on Mac and adding option toload ogg from CLI)
 
 [![Build](https://github.com/UltraStar-Deluxe/UltraStar-Creator/actions/workflows/main.yml/badge.svg)](https://github.com/UltraStar-Deluxe/UltraStar-Creator/actions/workflows/main.yml)
 [![License](https://img.shields.io/badge/license-GPLv2-blue.svg)](LICENSE)
