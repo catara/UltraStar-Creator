@@ -1,4 +1,5 @@
-﻿#include "main.h"
+#include "main.h"
+#include "QUForkVersion.h" // [PATCHED by gemini&catara] Fork version & author macros
 
 #include "QUMainWindow.h"
 #include "QULogService.h"
@@ -133,7 +134,8 @@ void QUMainWindow::initWindow() {
 	windowIcon.addFile(":/icons/UltraStar-Creator1024.png", QSize(1024, 1024));
 
 	setWindowIcon(windowIcon);
-	setWindowTitle(QString("%1%2").arg("UltraStar Creator", WIP_TEXT));
+	// [PATCHED by gemini&catara] Display fork version and author in main window title
+	setWindowTitle(QString("%1%2 [%3 by %4]").arg("UltraStar Creator", WIP_TEXT, USC_FORK_VERSION, USC_FORK_AUTHOR));
 
 	// adding languages to language combobox as I did not find a way to add itemData within designer
 	// this way, foreign language names are displayed to the user while the UltraStar file will contain the
@@ -536,6 +538,18 @@ void QUMainWindow::on_pushButton_PlayPause_clicked()
 	}
 
 	montyTalk();
+
+	// [PATCHED by gemini&catara] Auto-load CLI audio/ogg file on startup (v0.1.b2.20261207-0242)
+	QSettings startupSettings;
+	QString startupSong = startupSettings.value("songfile").toString();
+	if (!startupSong.isEmpty()) {
+		startupSettings.remove("songfile");
+		fileInfo_MP3 = new QFileInfo(startupSong);
+		if (fileInfo_MP3->exists()) {
+			defaultDir = fileInfo_MP3->absolutePath();
+			handleMP3();
+		}
+	}
 }
 
 void QUMainWindow::setDefaultPitch(int pitch) {

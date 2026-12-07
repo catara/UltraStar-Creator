@@ -41,6 +41,8 @@ private slots:
 	void enableSpanish();
 	void enableGerman();
 	void enableFrench();
+	// [PATCHED by gemini&catara | v0.1.b2.20261207-0242] Declare missing Italian slot
+	void enableItalian();
 	void enablePolish();
 	void enablePortuguese();
 
@@ -152,6 +154,8 @@ private:
 	QAction *enableSpanishAction;
 	QAction *enableGermanAction;
 	QAction *enableFrenchAction;
+	// [PATCHED by gemini&catara | v0.1.b2.20261207-0242] Declare missing Italian QAction
+	QAction *enableItalianAction;
 	QAction *enablePortugueseAction;
 	QAction *enablePolishAction;
 	QMenu *languageMenu;

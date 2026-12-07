@@ -1,4 +1,5 @@
 #include "main.h"
+#include "QUForkVersion.h" // [PATCHED by gemini&catara] Fork version & author macros
 #include "QUMainWindow.h"
 #include "QUMessageBox.h"
 
@@ -210,6 +211,18 @@ void handlePreviousAppCrash() {
  */
 void handleArguments() {
 	QSettings settings;
+	// [PATCHED by gemini&catara] CLI --ogg support (v0.1.b2.20261207-0242)
+	// Clear previous startup songfile so stale paths do not persist across launches
+	settings.remove("songfile");
+	QStringList args = qApp->arguments();
+	for (int i = 1; i < args.size(); ++i) {
+		if ((args[i] == "--ogg" || args[i] == "-o") && i + 1 < args.size()) {
+			QFileInfo oggFi(args[i + 1]);
+			if (oggFi.isFile()) {
+				settings.setValue("songfile", oggFi.absoluteFilePath());
+			}
+		}
+	}
 	foreach(QString arg, qApp->arguments()) {
 			QFileInfo fi(arg);
 
