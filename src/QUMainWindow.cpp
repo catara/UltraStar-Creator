@@ -70,12 +70,7 @@ QUMainWindow::QUMainWindow(QWidget *parent): QMainWindow(parent), ui(new Ui::QUM
 	}
 
 	//
-	QFileInfo fi(settings.value("songfile").toString());
-	if (fi.exists()) {
-		settings.remove("songfile");
-		fileInfo_MP3 = &fi;
-		handleMP3();
-	}
+	// [PATCHED by gemini&catara | v0.1.b4.20261207-0339] Disabled premature handleMP3() before BASS_Init() (prevented dangling pointer & startup freeze)
 
 	// init
 	numSyllables = 0;
@@ -686,6 +681,20 @@ void QUMainWindow::on_pushButton_PasteFromClipboard_clicked()
 	}
 
 	montyTalk();
+
+	// [PATCHED by gemini&catara | v0.1.b4.20261207-0339] Defer CLI .ogg startup loading with QTimer::singleShot until Qt event loop is active
+	QSettings st;
+	QString song = st.value("songfile").toString();
+	if (!song.isEmpty()) {
+		st.remove("songfile");
+		QTimer::singleShot(200, this, [this, song]() {
+			fileInfo_MP3 = new QFileInfo(song);
+			if (fileInfo_MP3->exists()) {
+				defaultDir = fileInfo_MP3->absolutePath();
+				handleMP3();
+			}
+		});
+	}
 }
 
 void QUMainWindow::on_pushButton_Stop_clicked()
@@ -1297,19 +1306,15 @@ void QUMainWindow::handleMP3() {
     // round to nearest half integer
     BPM = std::round(BPMFromMP3*2)/2;
 
-	if (BPM == 0) {
-		BPM = 400;
-	}
-
-	while (BPM <= 200) {
-		BPM = BPM*2;
-	}
+	// [PATCHED by gemini&catara | v0.1.b4.20261207-0339] Fix infinite loop when BASS_FX_BPM_DecodeGet returns -1 (BPM <= 0)
+	if (BPM <= 0) { BPM = 400; }
+	while (BPM > 0 && BPM <= 200) { BPM = BPM*2; }
 
 	ui->doubleSpinBox_BPM->setValue(BPM);
 	ui->label_BPMSet->setPixmap(QPixmap(":/icons/path_ok.png"));
 
 	TagLib::FileRef ref(fileInfo_MP3->absoluteFilePath().toLocal8Bit().data());
-	if(!ref.tag()->artist().isEmpty()) {
+	if(!ref.isNull() && ref.tag() && !ref.tag()->artist().isEmpty()) {
 		ui->lineEdit_Artist->setText(TStringToQString(ref.tag()->artist()));
 	} else {
 		if(fileInfo_MP3->fileName().contains("-")) {
@@ -1319,7 +1324,7 @@ void QUMainWindow::handleMP3() {
 			ui->lineEdit_Artist->setText("unknown");
 		}
 	}
-	if(!ref.tag()->title().isEmpty()) {
+	if(!ref.isNull() && ref.tag() && !ref.tag()->title().isEmpty()) {
 		ui->lineEdit_Title->setText(TStringToQString(ref.tag()->title()));
 	} else {
 		if(fileInfo_MP3->fileName().contains("-")) {
@@ -1329,10 +1334,10 @@ void QUMainWindow::handleMP3() {
 			ui->lineEdit_Title->setText("unknown");
 		}
 	}
-	if(!ref.tag()->genre().isEmpty()) {
+	if(!ref.isNull() && ref.tag() && !ref.tag()->genre().isEmpty()) {
 		ui->comboBox_Genre->setEditText(TStringToQString(ref.tag()->genre()));
 	}
-	if(!QString::number(ref.tag()->year()).isEmpty()) {
+	if(!ref.isNull() && ref.tag() && !QString::number(ref.tag()->year()).isEmpty()) {
 		ui->comboBox_Year->setCurrentIndex(ui->comboBox_Year->findText(QString::number(ref.tag()->year())));
 	}
 	// TODO: lyrics from mp3 lyrics-tag

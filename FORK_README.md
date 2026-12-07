@@ -111,3 +111,9 @@ cd src
 qmake UltraStar-Creator.pro
 make -j\$(sysctl -n hw.ncpu)
 ```
+
+### `v0.1.b4.20261207-0339` (`gemini&catara`)
+- **Fixed Startup Freeze / Infinite Loop (`src/QUMainWindow.cpp`)**: Guarded `BPM <= 0` so negative error returns (`-1.0f`) from `BASS_FX_BPM_DecodeGet` default to `400` instead of looping infinitely in `while (BPM <= 200)`.
+- **Disabled Premature Startup Load (`src/QUMainWindow.cpp`)**: Removed the upstream pre-`BASS_Init()` `songfile` block that used a dangling stack `QFileInfo` pointer and blocked the splash screen.
+- **Null-Safe TagLib Reads (`src/QUMainWindow.cpp`)**: Checked `!ref.isNull() && ref.tag()` before reading Vorbis/ID3 tags on `.ogg` files.
+- **Deferred CLI `.ogg` Loading (`src/QUMainWindow.cpp`)**: Used `QTimer::singleShot(200, ...)` so the main window opens before `handleMP3()` runs.
